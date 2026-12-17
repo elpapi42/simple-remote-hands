@@ -52,7 +52,19 @@ laptop: online, load 0.42
 
 Then point your agent at the hub's MCP server, `http://127.0.0.1:24746/mcp`. It is Streamable HTTP, on this machine only, with no credentials.
 
-The hub needs one TCP port that machines can reach (24745 by default). Both roles install themselves as a service of the current user, with systemd on Linux and launchd on macOS, and start again after a restart.
+The hub needs one TCP port that machines can reach (24745 by default), or a tunnel in front of it (next section). Both roles install themselves as a service of the current user, with systemd on Linux and launchd on macOS, and start again after a restart.
+
+## Without an open port: a tunnel in front of the hub
+
+The hub always listens on TCP. Machines can also reach it through a proxy that carries a TCP connection as a WebSocket, such as a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) route with a `tcp://` service. The hub then needs no open port and no fixed address, and the machines need nothing installed besides this package.
+
+```bash
+srh hub start --listen 127.0.0.1:24745 --address wss://hub.example.com/srh
+```
+
+In the tunnel, route that hostname and path to `tcp://localhost:24745`. Join codes then carry the `wss://` address. The address is chosen per invitation (`srh hub invite <name> --address ...`), so one hub can have machines on its own network by `host:port` and others through the tunnel.
+
+On the machine, the daemon opens a local port, copies each connection to the WebSocket and back without reading it, and connects to that port. The encryption and the key check stay between the machine and the hub: the proxy carries bytes it cannot read. A proxy hides the hub from port scans; it does not decide who may connect, the hub's keys do.
 
 ## The tools
 
@@ -86,7 +98,7 @@ Read this before you add a machine you care about.
 - **Hub and machines** talk over ZeroMQ with CURVE: encrypted, with a fresh key per connection. A machine only talks to a hub that holds the hub's secret key. The hub accepts a connection only from a key in its registry, checked before any message reaches the application, and then identifies the machine by a token.
 - **A join code works once** and expires in 15 minutes. The machine replaces the code's key and token with its own on first contact, so the hub never holds a machine's secret key. Whoever gets an unused code can register as that machine, so send it privately.
 - **`srh hub revoke <name>`** removes a machine: its key and token stop working.
-- **The hub's port is open to the network.** The library behind it (libzmq) has had serious bugs in this position, the last ones published in 2020. Keep the package current.
+- **The hub's port is open to whoever can reach it,** directly or through a tunnel. The library behind it (libzmq) has had serious bugs in this position, the last ones published in 2020. Keep the package current.
 - **Each machine keeps a log** of what ran on it (`srh machine log`): time, tool, directory, command and exit code, never file contents.
 - Secrets are in `~/.srh/hub/hub-key.json` and `~/.srh/machine/machine.json`, readable only by their owner.
 
@@ -100,8 +112,8 @@ Read this before you add a machine you care about.
 ## Commands
 
 ```text
-srh hub start [--address <host:port>] [--listen <host:port>] [--mcp 127.0.0.1:<port>] [--grace <seconds>]
-srh hub invite <name> [--address <host:port>]
+srh hub start [--address <host:port | wss://host/path>] [--listen <host:port>] [--mcp 127.0.0.1:<port>] [--grace <seconds>]
+srh hub invite <name> [--address <host:port | wss://host/path>]
 srh hub machines [--json]
 srh hub revoke <name>
 srh hub status | stop | run

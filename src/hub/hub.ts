@@ -398,10 +398,18 @@ function lastSeenText(lastSeen: number | undefined): string {
 }
 
 /** `host:port` or a full endpoint, as the endpoint a machine connects to. */
+/**
+ * The address machines dial: `host:port` for the hub's own port, or `wss://host/path` when the hub is behind a proxy
+ * that carries TCP as a WebSocket, such as a Cloudflare Tunnel.
+ */
 export function normalizeAddress(address: string): string {
+  if (/^wss?:\/\//.test(address)) {
+    if (!URL.canParse(address) || /\s/.test(address)) throw new Error(`"${address}" is not a WebSocket address: give wss://host/path`);
+    return address;
+  }
   const endpoint = address.includes("://") ? address : `tcp://${address}`;
   if (!/^tcp:\/\/[^:/\s]+:\d+$/.test(endpoint) && !/^tcp:\/\/\[[0-9a-fA-F:]+\]:\d+$/.test(endpoint)) {
-    throw new Error(`"${address}" is not an address machines can dial: give host:port`);
+    throw new Error(`"${address}" is not an address machines can dial: give host:port, or wss://host/path`);
   }
   return endpoint;
 }

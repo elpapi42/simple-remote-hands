@@ -17,9 +17,9 @@ import { VERSION } from "./version.js";
 const HELP = `Simple Remote Hands ${VERSION}: a pool of remote machines for AI agents.
 
 On the hub (the machine the agent runs on):
-  srh hub start [--address <host:port>] [--listen <host:port>] [--mcp 127.0.0.1:<port>] [--grace <seconds>]
+  srh hub start [--address <host:port | wss://host/path>] [--listen <host:port>] [--mcp 127.0.0.1:<port>] [--grace <seconds>]
                                  Install and start the hub as a service
-  srh hub invite <name> [--address <host:port>]
+  srh hub invite <name> [--address <host:port | wss://host/path>]
                                  Print a join code for a new machine (works once, for 15 minutes)
   srh hub machines [--json]      List the machines and whether each is online
   srh hub revoke <name>          Remove a machine from the pool

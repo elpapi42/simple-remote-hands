@@ -6,6 +6,7 @@ import * as zmq from "zeromq";
 import { newToken } from "../keys.js";
 import { privateDir, writePrivateJson } from "../paths.js";
 import { decode, decodeJoinCode, encode, type HubMessage, type MachineMessage, PROTOCOL_VERSION, type ToolName, type ToolResult } from "../protocol.js";
+import { openRoute, type Route } from "./bridge.js";
 import { configFile, type MachineConfig, machineInfo, readConfig, writeConfig } from "./config.js";
 import { Executor } from "./executor.js";
 import { SleepInhibitor } from "./inhibit.js";
@@ -58,6 +59,7 @@ export class Machine {
   private graceMs = 60_000;
   private readLimit: number | undefined;
   private readonly calls = new Map<string, AbortController>();
+  private route?: Route;
   private readonly inhibitor = new SleepInhibitor();
   private readonly heartbeatMs: number;
   private readonly log: (line: string) => void;
@@ -98,7 +100,8 @@ export class Machine {
       sendTimeout: 5000,
       linger: 0,
     });
-    this.dealer.connect(this.config.hub);
+    this.route = await openRoute(this.config.hub);
+    this.dealer.connect(this.route.endpoint);
     void this.receive(this.dealer);
     this.hello();
     this.timer = setInterval(() => this.tick(), this.heartbeatMs);
@@ -115,6 +118,7 @@ export class Machine {
     this.inhibitor.stop();
     await this.sending.catch(() => {});
     this.dealer?.close();
+    await this.route?.close();
   }
 
   private send(message: MachineMessage): void {
@@ -283,8 +287,10 @@ async function exchange(
     sendTimeout: timeoutMs,
     linger: 0,
   });
+  let route: Route | undefined;
   try {
-    dealer.connect(hub);
+    route = await openRoute(hub);
+    dealer.connect(route.endpoint);
     await dealer.send(encode(message));
     const [payload] = await dealer.receive();
     return payload ? decode<HubMessage>(payload) : undefined;
@@ -292,6 +298,7 @@ async function exchange(
     return undefined;
   } finally {
     dealer.close();
+    await route?.close();
   }
 }
 

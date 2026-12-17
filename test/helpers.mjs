@@ -46,3 +46,42 @@ export function sleeping(seconds) {
   const pattern = `sleep ${seconds.slice(0, -1)}[${seconds.slice(-1)}]`;
   return Number(execSync(`pgrep -f '${pattern}' | wc -l`).toString().trim());
 }
+
+/**
+ * A WebSocket server that carries each connection to a TCP port, as a Cloudflare Tunnel route with a `tcp://` service
+ * does. `stop()` drops every connection; `start()` listens again on the same port.
+ */
+export async function startWebSocketProxy(targetPort, path = "/srh") {
+  const { WebSocketServer } = await import("ws");
+  const { connect } = await import("node:net");
+  let server;
+  let port = 0;
+  const listen = () =>
+    new Promise((resolve) => {
+      server = new WebSocketServer({ host: "127.0.0.1", port, path }, () => {
+        port = server.address().port;
+        resolve();
+      });
+      server.on("connection", (ws) => {
+        const tcp = connect(targetPort, "127.0.0.1");
+        ws.on("message", (data) => tcp.write(data));
+        tcp.on("data", (chunk) => ws.send(chunk));
+        ws.on("close", () => tcp.destroy());
+        ws.on("error", () => tcp.destroy());
+        tcp.on("close", () => ws.close());
+        tcp.on("error", () => ws.close());
+      });
+    });
+  await listen();
+  return {
+    get url() {
+      return `ws://127.0.0.1:${port}${path}`;
+    },
+    start: listen,
+    stop: () =>
+      new Promise((resolve) => {
+        for (const client of server.clients) client.terminate();
+        server.close(() => resolve());
+      }),
+  };
+}
