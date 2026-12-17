@@ -1,0 +1,38 @@
+{
+  "name": "simple-remote-hands",
+  "version": "0.1.0",
+  "description": "A pool of remote machines for AI agents: one MCP server, four native coding tools (read, write, edit, bash) on every machine",
+  "type": "module",
+  "license": "MIT",
+  "author": "Whitman Bohorquez",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elpapi42/simple-remote-hands.git"
+  },
+  "bin": {
+    "srh": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "1.10.0",
+    "@earendil-works/pi-durable": "1.10.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zeromq": "6.8.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "typescript": "^6.0.0"
+  }
+}
