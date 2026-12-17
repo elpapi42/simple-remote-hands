@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { execSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import http from "node:http";
 import { join } from "node:path";
@@ -7,7 +6,7 @@ import { after, before, test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { HubHttp, parseListen } from "../dist/hub/server.js";
-import { addMachine, startHub } from "./helpers.mjs";
+import { addMachine, startHub, sleeping } from "./helpers.mjs";
 
 let hub, web, alpha, client, url;
 
@@ -106,7 +105,7 @@ test("cancelling the MCP call kills the command", async () => {
   setTimeout(() => controller.abort(), 500);
   await assert.rejects(client.callTool({ name: "bash", arguments: { machine: "alpha", command: "sleep 6161" } }, undefined, { signal: controller.signal }));
   await new Promise((r) => setTimeout(r, 600));
-  assert.equal(execSync("pgrep -x sleep -a | grep -c 'sleep 6161' || true").toString().trim(), "0");
+  assert.equal(sleeping("6161"), 0);
 });
 
 test("web pages and other hosts are refused, and it listens only on loopback", async () => {

@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -38,4 +39,10 @@ export async function startMachine(dir) {
   const machine = new Machine({ dir, heartbeatMs: 150, captureEnv: false, inhibitSleep: false });
   await machine.start();
   return machine;
+}
+
+/** How many `sleep <seconds>` processes run. The pattern is written so the shell that runs pgrep does not match it. */
+export function sleeping(seconds) {
+  const pattern = `sleep ${seconds.slice(0, -1)}[${seconds.slice(-1)}]`;
+  return Number(execSync(`pgrep -f '${pattern}' | wc -l`).toString().trim());
 }

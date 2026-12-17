@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -7,7 +6,7 @@ import * as zmq from "zeromq";
 import { readConfig, writeConfig } from "../dist/machine/config.js";
 import { joinHub, leaveHub, logFile, statusFile } from "../dist/machine/machine.js";
 import { encode, decode } from "../dist/protocol.js";
-import { addMachine, startHub, startMachine, tempDir, until } from "./helpers.mjs";
+import { addMachine, startHub, startMachine, tempDir, until, sleeping } from "./helpers.mjs";
 
 const closers = [];
 after(async () => {
@@ -97,7 +96,7 @@ test("output arrives while a command runs, and a cancel kills it", async () => {
   const cancelled = await hub.call("alpha", "bash", { command: "sleep 5151" }, undefined, { signal: controller.signal });
   assert.equal(cancelled.structured.code, "cancelled");
   await new Promise((r) => setTimeout(r, 200));
-  assert.equal(execSync("pgrep -x sleep -a | grep -c 'sleep 5151' || true").toString().trim(), "0");
+  assert.equal(sleeping("5151"), 0);
 });
 
 test("an offline machine fails at once; a lost connection fails after the grace period", async () => {

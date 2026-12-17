@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { execSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { sleeping } from "./helpers.mjs";
 import { Executor } from "../dist/machine/executor.js";
 
 const dir = realpathSync(mkdtempSync(join(tmpdir(), "srh-exec-")));
@@ -70,7 +70,7 @@ test("cancelling kills the command", async () => {
   const result = await executor.run("bash", { command: "echo start; sleep 4242" }, undefined, { signal: controller.signal });
   assert.equal(result.structured.code, "cancelled");
   await new Promise((r) => setTimeout(r, 200));
-  assert.equal(execSync("pgrep -x sleep -a | grep -c 'sleep 4242' || true").toString().trim(), "0");
+  assert.equal(sleeping("4242"), 0);
 });
 
 test("a process left running survives the call, and a later call stops it", async () => {

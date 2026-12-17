@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
+import { userInfo } from "node:os";
 
 const MARK = "__SRH_ENV__";
 
@@ -9,7 +10,7 @@ const MARK = "__SRH_ENV__";
  * the tools the user installed. The shell runs this same Node to print the environment, which works in any shell.
  */
 export function captureShellEnv(timeoutMs = 10_000): Promise<NodeJS.ProcessEnv | undefined> {
-  const shell = process.env.SHELL;
+  const shell = process.env.SHELL || loginShell();
   if (!shell || !existsSync(shell)) return Promise.resolve(undefined);
   const script = `process.stdout.write(${JSON.stringify(MARK)}+JSON.stringify(process.env)+${JSON.stringify(MARK)})`;
   const command = `'${process.execPath.replaceAll("'", `'\\''`)}' -e '${script}'`;
@@ -49,6 +50,14 @@ export function captureShellEnv(timeoutMs = 10_000): Promise<NodeJS.ProcessEnv |
       }
     });
   });
+}
+
+function loginShell(): string | undefined {
+  try {
+    return userInfo().shell ?? undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** macOS ships bash 3.2 as `/bin/bash`; a newer one, when installed, is the better shell for `bash`. */
