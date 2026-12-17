@@ -1,0 +1,41 @@
+import { mkdtempSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Hub } from "../dist/hub/hub.js";
+import { joinHub, Machine } from "../dist/machine/machine.js";
+
+export const tempDir = (label) => realpathSync(mkdtempSync(join(tmpdir(), `srh-${label}-`)));
+
+export async function until(check, timeoutMs = 8000, label = "condition") {
+  const end = Date.now() + timeoutMs;
+  for (;;) {
+    const value = await check();
+    if (value) return value;
+    if (Date.now() > end) throw new Error(`Timed out waiting for ${label}`);
+    await new Promise((r) => setTimeout(r, 25));
+  }
+}
+
+/** A hub on a free loopback port with short timings. */
+export async function startHub(overrides = {}) {
+  const hub = new Hub({ dir: tempDir("hub"), listen: "tcp://127.0.0.1:0", offlineAfterMs: 600, graceMs: 800, ...overrides });
+  await hub.start();
+  return hub;
+}
+
+/** Joins a new machine named `name` and starts its daemon. */
+export async function addMachine(hub, name, options = {}) {
+  const dir = options.dir ?? tempDir(`machine-${name}`);
+  const workspace = options.workspace ?? tempDir(`work-${name}`);
+  const { code } = hub.invite(name);
+  await joinHub(code, { dir, defaultDir: workspace, description: options.description ?? "", timeoutMs: 3000 });
+  const machine = await startMachine(dir);
+  await until(() => hub.machines().find((m) => m.name === name)?.online, 8000, `${name} online`);
+  return { machine, dir, workspace, code };
+}
+
+export async function startMachine(dir) {
+  const machine = new Machine({ dir, heartbeatMs: 150, captureEnv: false, inhibitSleep: false });
+  await machine.start();
+  return machine;
+}
