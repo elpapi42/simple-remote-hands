@@ -4,11 +4,25 @@
   "description": "A pool of remote machines for AI agents: one MCP server, four native coding tools (read, write, edit, bash) on every machine",
   "type": "module",
   "license": "MIT",
-  "author": "Whitman Bohorquez",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/elpapi42/simple-remote-hands.git"
   },
+  "homepage": "https://github.com/elpapi42/simple-remote-hands#readme",
+  "bugs": {
+    "url": "https://github.com/elpapi42/simple-remote-hands/issues"
+  },
+  "keywords": [
+    "agent",
+    "mcp",
+    "remote",
+    "machines",
+    "zeromq",
+    "pi",
+    "llm",
+    "cli"
+  ],
+  "author": "Whitman Bohorquez",
   "bin": {
     "srh": "dist/cli.js"
   },
@@ -17,13 +31,17 @@
     "README.md",
     "LICENSE"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=22.19.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "release:version": "npm version --no-git-tag-version"
   },
   "dependencies": {
     "@earendil-works/chord": "1.10.0",

@@ -10,18 +10,17 @@ agent ──MCP (local)──▶ hub ◀──ZeroMQ, encrypted── daemon on 
 
 The tools are [Pi](https://pi.dev)'s own coding tools, run on the machine itself, so a remote call behaves as the same call made by a local agent there. The project adds no restriction of its own: no command filter, no path limits, no time limit. The hub selects nothing and schedules nothing; the agent reads the list of machines and decides where to work.
 
-**Status: early. It works and is tested on Linux. macOS is supported and passes the automated tests, but has not been used on a real Mac yet. It is not on npm yet.**
+**Status: early. It works and is tested on Linux. macOS is supported and passes the automated tests, including the real services, but has not been used on a person's Mac yet.**
 
 ## Install
 
 Node.js 22.19 or newer, on the hub and on every machine.
 
 ```bash
-git clone https://github.com/elpapi42/simple-remote-hands.git
-cd simple-remote-hands
-npm install && npm run build
-npm install -g .
+npm install -g simple-remote-hands
 ```
+
+The command is `srh`. The install is about 230 MB, most of it libraries that the coding tools' package brings and this program does not use.
 
 ## Set up a pool
 
@@ -124,11 +123,16 @@ It does not choose machines, schedule work, coordinate agents, move tasks or cop
 ## Development
 
 ```bash
+git clone https://github.com/elpapi42/simple-remote-hands.git
+cd simple-remote-hands
+npm install
 npm test                        # builds, then runs the tests
 node scripts/service-check.mjs  # installs both roles as real services, calls every tool, removes them
 ```
 
 `src/hub` is the hub (registry, routing, the MCP server), `src/machine` the daemon (the executor around Pi's tools, the connection), `src/service` the systemd and launchd installers, and `src/protocol.ts` the messages between hub and machines.
+
+A release is a tag: `npm run release:version -- patch` (or `minor`, `major`, a version), commit, push, then `git tag v<version> && git push origin v<version>`. The tag runs `.github/workflows/release.yml`, which publishes the GitHub release and the package to npm with trusted publishing.
 
 ## License
 
