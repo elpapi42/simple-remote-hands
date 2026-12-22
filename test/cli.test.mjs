@@ -85,7 +85,8 @@ test("the srh command runs a hub and a machine as separate processes", async () 
 
   machine.kill("SIGTERM");
   await new Promise((r) => machine.once("exit", r));
-  const left = await srh(machineHome, "machine", "leave");
+  // --no-service: this machine ran without a service, and the real one on the computer running the tests is not ours.
+  const left = await srh(machineHome, "machine", "leave", "--no-service");
   assert.match(left.stdout, /laptop left the pool\./, left.stdout + left.stderr);
   assert.equal((await srh(hubHome, "hub", "machines")).stdout.trim(), "No machine is registered.");
   assert.match((await srh(machineHome, "machine", "status")).stderr, /has not joined a hub/);

@@ -36,7 +36,8 @@ On each machine of the pool:
   srh machine log [-n <count>] [--json]
                                  Show the calls that ran on this machine
   srh machine start | stop       Install and start, or stop and remove, the service (membership is kept)
-  srh machine leave              Leave the pool and remove the service
+  srh machine leave [--no-service]
+                                 Leave the pool and remove the service (--no-service leaves the service alone)
   srh machine run                Run the machine's daemon in this terminal
 
 State is kept in ~/.srh (or $SRH_HOME).`;
@@ -332,8 +333,11 @@ Description: ${config.description || "(none)"}`);
     return;
   }
   if (command === "leave") {
+    const { values } = parseArgs({ args, options: { "no-service": { type: "boolean" } } });
     const config = requireConfig(dir);
-    await serviceManager().uninstall("machine").catch(() => {});
+    // The service belongs to the user, not to this state directory: a machine that ran without one (join --no-service,
+    // a second SRH_HOME) must not remove another's.
+    if (!values["no-service"]) await serviceManager().uninstall("machine").catch(() => {});
     const confirmed = await leaveHub(config);
     rmSync(configFile(dir), { force: true });
     rmSync(statusFile(dir), { force: true });

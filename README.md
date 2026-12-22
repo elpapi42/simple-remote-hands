@@ -123,7 +123,8 @@ srh machine describe <text>
 srh machine dir <path>
 srh machine status
 srh machine log [-n <count>] [--json]
-srh machine start | stop | leave | run
+srh machine start | stop | run
+srh machine leave [--no-service]
 ```
 
 State is in `~/.srh`, or in `$SRH_HOME`.
