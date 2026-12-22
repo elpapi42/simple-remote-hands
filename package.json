@@ -44,8 +44,8 @@
     "release:version": "npm version --no-git-tag-version"
   },
   "dependencies": {
-    "@earendil-works/chord": "1.10.0",
-    "@earendil-works/pi-durable": "1.10.0",
+    "@earendil-works/chord": "1.11.0",
+    "@earendil-works/pi-durable": "1.11.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "zeromq": "6.8.0"
   },
