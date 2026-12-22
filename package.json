@@ -1,6 +1,6 @@
 {
   "name": "simple-remote-hands",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A pool of remote machines for AI agents: one MCP server, four native coding tools (read, write, edit, bash) on every machine",
   "type": "module",
   "license": "MIT",
